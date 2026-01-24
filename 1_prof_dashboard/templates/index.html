@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Professor Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; padding: 20px; }
+        .container { max-width: 1000px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h2 { margin-top: 0; color: #1a73e8; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        
+        /* Form Styles */
+        input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background: #1a73e8; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; margin-top: 10px; }
+        button:hover { background: #1557b0; }
+        button.train { background: #34a853; }
+        button.dl { background: #607d8b; }
+
+        .full-width { grid-column: span 2; }
+        .status { margin-top: 10px; font-weight: bold; color: #444; }
+        img.qr { display: block; margin: 10px auto; border: 1px solid #ddd; }
+        
+        @media (max-width: 768px) { .container { grid-template-columns: 1fr; } .full-width { grid-column: span 1; } }
+    </style>
+</head>
+<body>
+    <h1 style="text-align:center; color:#333;">🎓 Attendance Control Center</h1>
+
+    <div class="container">
+        
+        <div class="card">
+            <h2>1. Register Student</h2>
+            <form id="regForm">
+                <label>Student ID</label>
+                <input type="text" name="student_id" placeholder="e.g. 501" required>
+                
+                <label>Full Name</label>
+                <input type="text" name="name" placeholder="e.g. John Doe" required>
+                
+                <label>Photos (Select Multiple)</label>
+                <input type="file" name="files" multiple accept="image/*" required>
+                
+                <button type="button" onclick="registerStudent()">Upload & Register</button>
+            </form>
+            <div id="regStatus" class="status"></div>
+        </div>
+
+        <div class="card">
+            <h2>2. AI Controls</h2>
+            <p>After registering new students, you MUST train the model.</p>
+            <button class="train" onclick="trainModel()">🔄 Train AI Model</button>
+            <div id="trainStatus" class="status"></div>
+            
+            <hr style="margin: 20px 0; border: 0; border-top: 1px solid #eee;">
+            
+            <h3>Download Report</h3>
+            <a href="/download-csv"><button class="dl">📥 Get Attendance CSV</button></a>
+        </div>
+
+        <div class="card">
+            <h2>3. Student App QR</h2>
+            <p style="text-align:center; color: #666;">Scan to Mark Attendance</p>
+            <img src="/static/qr.png" width="180" class="qr">
+            <p style="text-align:center; font-family: monospace; background: #eee; padding: 5px;">
+                URL: {{ student_url }}
+            </p>
+        </div>
+
+        <div class="card">
+            <h2>4. Class Photo</h2>
+            <p>Upload a group photo to mark everyone at once.</p>
+            <input type="file" id="classImg">
+            <button onclick="processClassPhoto()">📸 Process Photo</button>
+            <div id="classStatus" class="status"></div>
+        </div>
+
+        <div class="card full-width">
+            <h2>Last Class Photo Result</h2>
+            <img src="/db/annotated_class.jpg" style="width: 100%; border-radius: 8px;" onerror="this.style.display='none'">
+        </div>
+    </div>
+
+    <script>
+        async function registerStudent() {
+            let form = document.getElementById("regForm");
+            let formData = new FormData(form);
+            
+            document.getElementById("regStatus").innerText = "Uploading...";
+            
+            try {
+                let res = await fetch("/add-student", { method: "POST", body: formData });
+                let data = await res.json();
+                document.getElementById("regStatus").innerText = data.message;
+                document.getElementById("regStatus").style.color = "green";
+                form.reset();
+            } catch (e) {
+                document.getElementById("regStatus").innerText = "Error: " + e;
+            }
+        }
+
+        async function trainModel() {
+            document.getElementById("trainStatus").innerText = "Training... (This may take time)";
+            let res = await fetch("/train-model", { method: "POST" });
+            let data = await res.json();
+            document.getElementById("trainStatus").innerText = "✅ " + (data.status || "Done");
+        }
+
+        async function processClassPhoto() {
+            let file = document.getElementById("classImg").files[0];
+            if (!file) return;
+            let formData = new FormData();
+            formData.append("file", file);
+
+            document.getElementById("classStatus").innerText = "Analyzing...";
+            let res = await fetch("/upload-class-photo", { method: "POST", body: formData });
+            let data = await res.json();
+            
+            document.getElementById("classStatus").innerText = "Found: " + JSON.stringify(data.found || []);
+            setTimeout(() => location.reload(), 2000);
+        }
+    </script>
+</body>
+</html>

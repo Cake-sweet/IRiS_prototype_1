@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="font-family:sans-serif; text-align:center; padding:20px; background:#222; color:white;">
+    <h2>Student Attendance</h2>
+    <form>
+        <input type="hidden" id="cid" value="{{ cid }}">
+        <label>Roll Number:</label><br>
+        <input type="text" id="roll" placeholder="e.g. 1" style="padding:10px; width:80%; margin:10px 0;" required><br>
+        <input type="file" id="cam" accept="image/*" capture="user" style="display:none" onchange="upload()">
+        <button type="button" onclick="document.getElementById('cam').click()" style="padding:15px 30px; background:#00d2ff; color:black; font-weight:bold; border:none; border-radius:30px; margin-top:20px;">📷 Take Selfie</button>
+    </form>
+    <h3 id="status" style="margin-top:20px;"></h3>
+    <script>
+        async function upload() {
+            let fd = new FormData();
+            fd.append("file", document.getElementById("cam").files[0]);
+            fd.append("class_id", document.getElementById("cid").value);
+            fd.append("roll_number", document.getElementById("roll").value);
+            document.getElementById("status").innerText = "Verifying...";
+
+            try {
+                let res = await fetch("/verify", {method: "POST", body: fd});
+                let data = await res.json();
+                document.getElementById("status").innerText = data.match ? "✅ Marked Present" : "❌ Not Recognized";
+                document.getElementById("status").style.color = data.match ? "#00ff00" : "red";
+            } catch(e) { alert("Error connecting to server"); }
+        }
+    </script>
+</body>
+</html>

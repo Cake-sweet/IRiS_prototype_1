@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Register</title>
+</head>
+<body style="font-family:sans-serif; background:#eee; display:flex; justify-content:center; align-items:center; height:100vh;">
+    <div style="background:white; padding:40px; border-radius:8px; text-align:center; width:300px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <h2 style="color:#333;">Create Account</h2>
+
+        {% if error %}
+            <div style="background:#f8d7da; color:#721c24; padding:10px; border-radius:5px; margin-bottom:15px; border:1px solid #f5c6cb;">
+                {{ error }}
+            </div>
+        {% endif %}
+
+        <form action="/register" method="post">
+            <input type="text" name="username" placeholder="Choose Username" required style="width:100%; padding:10px; margin-bottom:10px; border:1px solid #ddd; border-radius:4px; box-sizing:border-box;"><br>
+            <input type="password" name="password" placeholder="Choose Password" required style="width:100%; padding:10px; margin-bottom:20px; border:1px solid #ddd; border-radius:4px; box-sizing:border-box;"><br>
+            <button style="width:100%; padding:10px; background:green; color:white; border:none; cursor:pointer; border-radius:4px; font-weight:bold;">Register</button>
+        </form>
+        <p style="margin-top:20px; font-size:0.9rem;">
+            <a href="/login" style="color:blue; text-decoration:none;">Back to Login</a>
+        </p>
+    </div>
+</body>
+</html>

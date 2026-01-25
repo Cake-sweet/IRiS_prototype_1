@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Professor Dashboard</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; padding: 20px; background: #f4f6f9; color: #333; }
+        .card { background: white; padding: 25px; margin-bottom: 25px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .flex { display: flex; gap: 30px; }
+
+        /* Table Styles */
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; }
+        th { background: #f8f9fa; text-align: left; padding: 12px; border-bottom: 2px solid #ddd; color: #555; }
+        td { padding: 12px; border-bottom: 1px solid #eee; vertical-align: middle; }
+        .alert-row { background: #fff3cd !important; color: #856404; font-weight: bold; }
+
+        /* Buttons & Forms */
+        .btn { padding: 10px 18px; color: white; border: none; cursor: pointer; border-radius: 6px; font-weight: 500; transition: 0.2s; text-decoration: none; display: inline-block; }
+        .btn:hover { opacity: 0.9; }
+        input[type="text"], input[type="password"] { padding: 10px; border: 1px solid #ccc; border-radius: 4px; }
+
+        /* Toggle Switch */
+        .switch { position: relative; display: inline-block; width: 40px; height: 22px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #28a745; }
+        input:checked + .slider:before { transform: translateX(16px); }
+    </style>
+</head>
+<body>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
+        <h2 style="margin:0;">🎓 Dashboard | Prof: {{ prof.username }}</h2>
+        <a href="/logout" class="btn" style="background:#dc3545;">Logout</a>
+    </div>
+
+    <div class="card">
+        <form method="GET" action="/dashboard" style="display:flex; align-items:center; gap:15px;">
+            <label style="font-size: 1.1rem; font-weight: bold;">Select Class:</label>
+            <select name="class_id" id="class_selector" onchange="this.form.submit()" style="padding: 10px; border-radius: 5px; min-width: 200px;">
+                <option value="" disabled selected>-- Choose Class --</option>
+                {% for c in classes %}
+                <option value="{{ c.id }}" {% if selected_class and selected_class.id == c.id %}selected{% endif %}>
+                    {{ c.name }} ({{ c.batch }})
+                </option>
+                {% endfor %}
+            </select>
+        </form>
+
+        <details style="margin-top:15px; cursor:pointer;">
+            <summary style="color:#007bff; font-weight:500;">+ Create New Class</summary>
+            <form action="/add-class" method="post" style="margin-top:15px; border-top:1px dashed #ccc; padding-top:15px; display: flex; gap: 10px;">
+                <input type="text" name="name" placeholder="Name (e.g. CS50)" required>
+                <input type="text" name="batch" placeholder="Batch (e.g. 2024)" required>
+                <button class="btn" style="background: #007bff;">Create</button>
+            </form>
+        </details>
+    </div>
+
+    {% if selected_class %}
+    <input type="hidden" id="current_class_id" value="{{ selected_class.id }}">
+
+    <div class="flex">
+        <div style="width: 35%; display: flex; flex-direction: column; gap: 20px;">
+
+            <div class="card">
+                <h3 style="margin-top:0;">👤 Add Student</h3>
+                <form action="/add-student" method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="class_id" value="{{ selected_class.id }}">
+                    <div style="display:grid; gap:10px;">
+                        <input type="text" name="roll" placeholder="Roll Number (e.g. 1)" required>
+                        <input type="text" name="name" placeholder="Full Name" required>
+                        <label style="font-size:0.9rem;"><strong>Training Photos (1-3):</strong></label>
+                        <input type="file" name="files" multiple required>
+                        <button class="btn" style="background: #17a2b8; width: 100%;">Register Student</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card" style="text-align: center;">
+                <h3 style="margin-top:0;">📱 Student Scan</h3>
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data={{ student_url }}/?cid={{ selected_class.id }}"
+                     style="border: 1px solid #ddd; padding: 5px; border-radius: 5px;"
+                     alt="Class QR Code">
+                <p style="margin-top: 10px; font-family: monospace; background: #eee; padding: 5px; border-radius: 4px; font-size: 0.8rem;">
+                    {{ student_url }}/?cid={{ selected_class.id }}
+                </p>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-top:0;">📸 Verify Attendance</h3>
+                <p style="font-size:0.9rem; color:#666;">Upload a class photo to cross-check.</p>
+                <form action="/process-class-photo" method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="class_id" value="{{ selected_class.id }}">
+                    <input type="file" name="file" required style="margin-bottom:10px;">
+                    <button class="btn" style="background:#6610f2; width: 100%;">Run Comparison</button>
+                </form>
+            </div>
+        </div>
+
+        <div style="width: 65%;">
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h3 style="margin:0;">Attendance Sheet: {{ today }}</h3>
+                    <a href="/download-csv/{{ selected_class.id }}" class="btn" style="background:#28a745;">📥 Download CSV</a>
+                </div>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 50px;">Manual</th>
+                            <th>Roll</th>
+                            <th>Name</th>
+                            <th>Status</th>
+                            <th>Method</th>
+                            <th>System Check</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if attendance|length == 0 %}
+                            <tr><td colspan="6" style="text-align:center; color:#777; padding:20px;">No students registered yet.</td></tr>
+                        {% endif %}
+
+                        {% for row in attendance %}
+                        <tr class="{% if row.alert %}alert-row{% endif %}">
+                            <td style="text-align: center;">
+                                <label class="switch">
+                                    <input type="checkbox" id="toggle-{{ row.roll }}"
+                                           onclick="toggleAttendance('{{ row.roll }}', '{{ selected_class.id }}', this)"
+                                           {% if row.status != 'Absent' %}checked{% endif %}>
+                                    <span class="slider"></span>
+                                </label>
+                            </td>
+                            <td><strong>{{ row.roll }}</strong></td>
+                            <td>{{ row.name }}</td>
+                            <td id="status-{{ row.roll }}" style="font-weight:bold; color:{% if row.status != 'Absent' %}green{% else %}red{% endif %};">
+                                {{ row.status }}
+                            </td>
+                            <td id="method-{{ row.roll }}">{{ row.method }}</td>
+                            <td id="alert-{{ row.roll }}">{{ row.alert }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <script>
+        // 1. Manual Toggle Logic
+        async function toggleAttendance(roll, classId, checkbox) {
+            let formData = new FormData();
+            formData.append("class_id", classId);
+            formData.append("roll", roll);
+
+            try {
+                let res = await fetch("/toggle-attendance", { method: "POST", body: formData });
+                let data = await res.json();
+
+                // Update specific row instantly
+                let statusCell = document.getElementById("status-" + roll);
+                statusCell.innerText = data.status;
+                statusCell.style.color = data.color;
+            } catch (e) {
+                alert("Error updating attendance.");
+                checkbox.checked = !checkbox.checked; // Revert if failed
+            }
+        }
+
+        // 2. Auto-Refresh Logic (Polling every 3 seconds)
+        const classIdInput = document.getElementById("current_class_id");
+
+        if (classIdInput) {
+            setInterval(async () => {
+                const cid = classIdInput.value;
+                try {
+                    let res = await fetch(`/api/live-attendance/${cid}`);
+                    let data = await res.json();
+
+                    data.forEach(student => {
+                        // Find elements for this student
+                        let statusCell = document.getElementById(`status-${student.roll}`);
+                        let methodCell = document.getElementById(`method-${student.roll}`);
+                        let alertCell = document.getElementById(`alert-${student.roll}`);
+                        let toggleBox = document.getElementById(`toggle-${student.roll}`);
+
+                        if (statusCell) {
+                            // Update Text and Color
+                            statusCell.innerText = student.status;
+                            statusCell.style.color = student.color;
+                            methodCell.innerText = student.method;
+                            alertCell.innerText = student.alert;
+
+                            // Update Toggle Switch State automatically
+                            toggleBox.checked = student.is_present;
+                        }
+                    });
+                } catch (e) {
+                    console.log("Polling paused...");
+                }
+            }, 3000); // Runs every 3000ms (3 seconds)
+        }
+    </script>
+</body>
+</html>

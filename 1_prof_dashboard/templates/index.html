@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Professor Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --success: #16a34a;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text-main); margin: 0; padding: 20px; }
+
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { font-size: 1.8rem; margin: 0; color: var(--text-main); }
+        .header p { color: var(--text-muted); margin-top: 5px; }
+
+        .container { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 350px 1fr; gap: 24px; }
+
+        /* Cards */
+        .card { background: var(--card-bg); padding: 24px; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border: 1px solid var(--border); }
+        .card h2 { font-size: 1.1rem; margin-top: 0; margin-bottom: 16px; color: var(--text-main); border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+
+        /* Forms & Inputs */
+        label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
+        input { width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid var(--border); border-radius: 8px; box-sizing: border-box; font-size: 0.9rem; }
+        input:focus { outline: none; border-color: var(--primary); ring: 2px solid #bfdbfe; }
+
+        /* Buttons */
+        button { width: 100%; padding: 12px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; transition: all 0.2s; font-size: 0.9rem; }
+        button.primary { background: var(--primary); color: white; }
+        button.primary:hover { background: #1d4ed8; }
+        button.success { background: var(--success); color: white; margin-top: 10px; }
+        button.success:hover { background: #15803d; }
+        button.outline { background: transparent; border: 1px solid var(--border); color: var(--text-main); }
+        button.outline:hover { background: #f1f5f9; }
+
+        /* Attendance Table */
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.95rem; }
+        th { font-weight: 600; color: var(--text-muted); background: #f8fafc; }
+        tr:last-child td { border-bottom: none; }
+
+        /* QR Code */
+        .qr-box { text-align: center; background: #f8fafc; padding: 15px; border-radius: 12px; border: 1px dashed var(--border); }
+        .qr-box img { max-width: 120px; mix-blend-mode: multiply; }
+        .qr-url { font-family: monospace; font-size: 0.8rem; color: var(--text-muted); word-break: break-all; }
+
+        /* Toggle Switch */
+        .switch { position: relative; display: inline-block; width: 40px; height: 22px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 22px; }
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #16a34a; }
+        input:checked + .slider:before { transform: translateX(18px); }
+
+        /* Responsive */
+        @media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>🎓 Attendance Control Center</h1>
+        <p>Manage students, train models, and track live attendance.</p>
+    </div>
+
+    <div class="container">
+
+        <div class="controls-column">
+
+            <div class="card">
+                <h2>👤 Register Student</h2>
+                <form id="regForm">
+                    <label>Student ID</label>
+                    <input type="text" name="student_id" placeholder="e.g. 501" required>
+
+                    <label>Full Name</label>
+                    <input type="text" name="name" placeholder="e.g. John Doe" required>
+
+                    <label>Face Photos (Min 5)</label>
+                    <input type="file" name="files" multiple accept="image/*" required>
+
+                    <button type="button" class="primary" onclick="registerStudent()">Upload & Register</button>
+                </form>
+                <div id="regStatus" style="margin-top:10px; font-size:0.9rem;"></div>
+            </div>
+
+            <div class="card" style="margin-top: 24px;">
+                <h2>⚙️ System Controls</h2>
+
+                <label>1. Train Model</label>
+                <button class="success" onclick="trainModel()">🔄 Retrain AI Model</button>
+                <div id="trainStatus" style="margin-top:8px; font-size:0.8rem; color: var(--text-muted);"></div>
+
+                <hr style="margin: 20px 0; border: 0; border-top: 1px solid var(--border);">
+
+                <label>2. Student App QR</label>
+                <div class="qr-box">
+                    <img src="/static/qr.png" alt="QR Code">
+                    <div class="qr-url">{{ student_url }}</div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="content-column">
+
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <h2 style="border:none; margin:0;">📋 Live Attendance Sheet</h2>
+                    <a href="/download-csv" style="text-decoration: none;">
+                        <button class="outline" style="width: auto; padding: 8px 16px;">📥 Download CSV</button>
+                    </a>
+                </div>
+
+                <div class="table-container">
+                    <table id="attendanceTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Student Name</th>
+                                <th>Manual Mark</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="4" style="text-align:center; color: #999;">Loading data...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 24px;">
+                <h2>📸 Class Photo Attendance</h2>
+                <div style="display: flex; gap: 10px;">
+                    <input type="file" id="classImg" style="margin-bottom:0;">
+                    <button class="primary" style="width: auto;" onclick="processClassPhoto()">Process</button>
+                </div>
+                <div id="classStatus" style="margin-top: 10px;"></div>
+                <img src="/db/annotated_class.jpg" style="width: 100%; border-radius: 8px; margin-top: 15px; display: none;" id="annotatedImg" onerror="this.style.display='none'">
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Store manual overrides to prevent UI flickering
+        // { "501": true, "502": false }
+        let pendingChanges = {};
+
+        async function toggleAttendance(studentId, isChecked) {
+            console.log(`Manual Override: ${studentId} -> ${isChecked}`);
+
+            // 1. LOCK the UI state immediately (Optimistic Update)
+            pendingChanges[studentId] = isChecked;
+
+            // 2. Send update to server
+            try {
+                await fetch("/manual-attendance", {
+                    method: "POST",
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ student_id: studentId, status: isChecked })
+                });
+
+                // 3. Keep the lock for 3 seconds to allow CSV write to finish
+                // After 3 seconds, we delete the lock and trust the server data again
+                setTimeout(() => {
+                    delete pendingChanges[studentId];
+                }, 3000);
+
+            } catch (e) {
+                alert("Failed to save attendance");
+                delete pendingChanges[studentId]; // Unlock on error
+                fetchAttendance(); // Revert UI
+            }
+        }
+
+        async function fetchAttendance() {
+            try {
+                let res = await fetch("/get-live-attendance");
+                let students = await res.json();
+
+                let tbody = document.querySelector("#attendanceTable tbody");
+                let htmlBuffer = "";
+
+                if (students.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center">No students registered yet.</td></tr>`;
+                    return;
+                }
+
+                students.forEach(s => {
+                    // DEFAULT: Use server data
+                    let isPresent = s.present;
+
+                    // OVERRIDE: If user just clicked this recently, use their value instead!
+                    if (pendingChanges.hasOwnProperty(s.id)) {
+                        isPresent = pendingChanges[s.id];
+                    }
+
+                    let checked = isPresent ? "checked" : "";
+
+                    let toggleHtml = `
+                        <label class="switch">
+                            <input type="checkbox" onchange="toggleAttendance('${s.id}', this.checked)" ${checked}>
+                            <span class="slider round"></span>
+                        </label>
+                    `;
+
+                    let timeText = s.time || "-";
+                    if (isPresent && timeText === "-") timeText = "Manual Mark";
+
+                    htmlBuffer += `<tr>
+                        <td><strong>${s.id}</strong></td>
+                        <td>${s.name}</td>
+                        <td>${toggleHtml}</td>
+                        <td style="color: var(--text-muted); font-size: 0.85rem;">${timeText}</td>
+                    </tr>`;
+                });
+
+                tbody.innerHTML = htmlBuffer;
+
+            } catch (e) {
+                console.log("Connection lost...");
+            }
+        }
+
+        // Poll every 2 seconds
+        setInterval(fetchAttendance, 2000);
+        fetchAttendance();
+
+        // ... (Keep registerStudent, trainModel, processClassPhoto functions as they were) ...
+        async function registerStudent() { /* ... existing code ... */ }
+        async function trainModel() { /* ... existing code ... */ }
+        async function processClassPhoto() { /* ... existing code ... */ }
+    </script>
+</body>
+</html>

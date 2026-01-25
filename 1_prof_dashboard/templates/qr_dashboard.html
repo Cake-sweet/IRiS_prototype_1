@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>QR & Manual Attendance</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body class="bg-gray-100 p-6">
+
+    <div class="max-w-4xl mx-auto">
+        <div class="flex justify-between items-center mb-8">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-800">Class Registry</h1>
+                <p class="text-gray-500">Session: {{ date }}</p>
+            </div>
+            <a href="/" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700">Back to Main Dashboard</a>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6">
+            <h2 class="text-lg font-bold mb-4">📷 QR Scanner Test</h2>
+            <div class="flex gap-2">
+                <input type="text" id="qrInput" placeholder="Scan QR Code here (e.g., STU-101)..." 
+                       class="flex-1 border p-2 rounded outline-none focus:ring-2 focus:ring-blue-500">
+                <button onclick="simulateScan()" class="bg-blue-600 text-white px-6 py-2 rounded font-bold hover:bg-blue-700">Simulate Scan</button>
+            </div>
+            <p id="scanStatus" class="mt-2 text-sm font-medium h-5"></p>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <table class="w-full text-left">
+                <thead class="bg-gray-50 border-b">
+                    <tr>
+                        <th class="p-4 text-sm font-bold text-gray-600">Student ID</th>
+                        <th class="p-4 text-sm font-bold text-gray-600">Name</th>
+                        <th class="p-4 text-sm font-bold text-gray-600">Assigned QR</th>
+                        <th class="p-4 text-sm font-bold text-gray-600">Status</th>
+                        <th class="p-4 text-sm font-bold text-gray-600 text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    {% for sid, student in students.items() %}
+                    <tr class="hover:bg-gray-50 transition">
+                        <td class="p-4 font-mono text-sm text-gray-500">{{ sid }}</td>
+                        <td class="p-4 font-bold text-gray-800">{{ student.name }}</td>
+                        <td class="p-4 font-mono text-xs bg-gray-50 rounded">{{ student.qr_code }}</td>
+                        <td class="p-4">
+                            {% if sid in status_map %}
+                                <span class="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold">
+                                    PRESENT ({{ status_map[sid].time }})
+                                </span>
+                                <div class="text-[10px] text-gray-400 mt-1 uppercase">{{ status_map[sid].method }}</div>
+                            {% else %}
+                                <span class="bg-red-50 text-red-500 px-2 py-1 rounded text-xs font-bold">ABSENT</span>
+                            {% endif %}
+                        </td>
+                        <td class="p-4 text-right">
+                            {% if sid not in status_map %}
+                            <button onclick="markManual('{{ sid }}')" class="border border-green-500 text-green-600 hover:bg-green-50 px-3 py-1 rounded text-sm font-medium transition">
+                                Mark Present
+                            </button>
+                            {% else %}
+                            <button disabled class="opacity-30 border border-gray-300 text-gray-400 px-3 py-1 rounded text-sm font-medium cursor-not-allowed">
+                                Done
+                            </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        async function markManual(studentId) {
+            const formData = new FormData();
+            formData.append("student_id", studentId);
+            
+            try {
+                const res = await fetch("/qr/manual", { method: "POST", body: formData });
+                const data = await res.json();
+                if(data.status === "success") {
+                    location.reload(); // Refresh to show new status
+                } else {
+                    alert(data.message);
+                }
+            } catch(e) {
+                alert("Error connecting to server");
+            }
+        }
+
+        async function simulateScan() {
+            const code = document.getElementById('qrInput').value;
+            if(!code) return;
+
+            const formData = new FormData();
+            formData.append("code", code);
+            const statusEl = document.getElementById('scanStatus');
+            statusEl.innerText = "Scanning...";
+            statusEl.className = "mt-2 text-sm font-medium text-blue-600";
+
+            try {
+                const res = await fetch("/qr/scan", { method: "POST", body: formData });
+                const data = await res.json();
+                
+                if(res.ok) {
+                    statusEl.innerText = "✅ " + data.message;
+                    statusEl.className = "mt-2 text-sm font-medium text-green-600";
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    statusEl.innerText = "❌ " + data.message;
+                    statusEl.className = "mt-2 text-sm font-medium text-red-600";
+                }
+            } catch(e) {
+                statusEl.innerText = "❌ Server Error";
+            }
+        }
+    </script>
+</body>
+</html>

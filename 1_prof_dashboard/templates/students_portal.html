@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-6">
+    <div class="max-w-md mx-auto bg-white p-6 rounded-xl shadow-md">
+        <h1 class="text-2xl font-bold text-center text-blue-600 mb-2">Student Registration</h1>
+        <p class="text-center text-gray-500 mb-6">Upload your photos for the attendance system.</p>
+
+        <form id="regForm" class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Student ID</label>
+                <input type="text" name="student_id" required class="w-full border rounded p-2 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. 101">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Full Name</label>
+                <input type="text" name="name" required class="w-full border rounded p-2 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Your Name">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Your Photos (3-5)</label>
+                <div class="border-2 border-dashed border-gray-300 p-4 rounded text-center bg-gray-50">
+                    <input type="file" name="files" multiple required accept="image/*" class="w-full">
+                </div>
+                <p class="text-xs text-gray-400 mt-1">Make sure your face is clearly visible.</p>
+            </div>
+
+            <button type="submit" class="w-full bg-blue-600 text-white py-3 rounded-lg font-bold hover:bg-blue-700 transition">
+                Submit Registration
+            </button>
+        </form>
+        <div id="msg" class="mt-4 text-center text-sm font-bold"></div>
+    </div>
+
+    <script>
+        document.getElementById('regForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            const msg = document.getElementById('msg');
+            
+            btn.disabled = true;
+            btn.innerText = "Uploading...";
+            msg.innerText = "";
+
+            const formData = new FormData(e.target);
+            try {
+                const res = await fetch("/add-student", { method: "POST", body: formData });
+                const data = await res.json();
+                msg.innerText = "✅ " + data.message;
+                msg.className = "mt-4 text-center text-sm font-bold text-green-600";
+                e.target.reset();
+            } catch(err) {
+                msg.innerText = "❌ Upload Failed";
+                msg.className = "mt-4 text-center text-sm font-bold text-red-600";
+            }
+            btn.disabled = false;
+            btn.innerText = "Submit Registration";
+        };
+    </script>
+</body>
+</html>
